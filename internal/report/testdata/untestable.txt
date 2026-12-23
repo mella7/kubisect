@@ -1,0 +1,5 @@
+RESULT   The 2 differences cannot be tested in a one-node cluster.
+
+2 changes not tested, because they make no difference in a one-node cluster:
+  Deployment/web spec.replicas
+  HorizontalPodAutoscaler/web (only in the bad config)

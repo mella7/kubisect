@@ -1,0 +1,6 @@
+# The app is up, the probe is happy, and nobody gets a price. Only a check of your own can tell.
+check: kubectl get --raw /api/v1/namespaces/default/services/price:8080/proxy/
+causes:
+- - ConfigMap/price data.TAX_RATE
+fixes:
+- Set ConfigMap/price data.TAX_RATE back to 0.19

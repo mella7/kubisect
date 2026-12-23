@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: migrations
+data:
+  001-users.sql: |
+    create table users (id int, name text);
+  002-orders.sql: |
+    create table orders (id int, user_id int);
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  clusterIP: None
+  selector:
+    app: db
+  ports:
+  - port: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+      - name: db
+        image: redis:7.4-alpine
+        args: [redis-server, --appendonly, "yes"]
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          tcpSocket:
+            port: 6379
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 500m
+        volumeMounts:
+        - name: data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 20Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: redis:7.4-alpine
+        command:
+        - sh
+        - -ec
+        - |
+          until redis-cli -h db ping; do sleep 1; done
+          echo "applying $MIGRATION"
+          schema=$(cat "/migrations/$MIGRATION")
+          redis-cli -h db set schema "$schema"
+        env:
+        - name: MIGRATION
+          value: 002_orders.sql
+        volumeMounts:
+        - name: migrations
+          mountPath: /migrations
+      volumes:
+      - name: migrations
+        configMap:
+          name: migrations

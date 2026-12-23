@@ -1,0 +1,5 @@
+# A hardened container cannot write to its own filesystem, and nginx wants to.
+causes:
+- - containers[web].securityContext.readOnlyRootFilesystem
+fixes:
+- Keep the filesystem read-only, but make /var/cache/nginx and /run writable

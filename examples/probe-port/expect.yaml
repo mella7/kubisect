@@ -1,0 +1,5 @@
+# The probe asks a port that nobody listens on, so the pod never becomes ready.
+causes:
+- - containers[api].readinessProbe.httpGet.port
+fixes:
+- Let the readinessProbe of api ask port 8080, which the container opens

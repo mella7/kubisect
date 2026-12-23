@@ -1,0 +1,5 @@
+# The policy allows all traffic inside of the namespace. DNS lives outside of it.
+causes:
+- - NetworkPolicy/only-inside
+fixes:
+- Let the pods behind NetworkPolicy/only-inside reach the cluster's DNS

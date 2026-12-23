@@ -1,0 +1,5 @@
+# Every pod is healthy, and still nobody can reach them.
+causes:
+- - Service/api spec.selector.app
+fixes:
+- Point Service/api at the pods of Deployment/api

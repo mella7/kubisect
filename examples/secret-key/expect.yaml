@@ -1,0 +1,5 @@
+# The key in the reference is not the one in the Secret.
+causes:
+- - containers[worker].env[DB_PASSWORD].valueFrom.secretKeyRef.key
+fixes:
+- Use the key password of Secret/db, there is no db_password

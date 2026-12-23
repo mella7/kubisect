@@ -1,0 +1,29 @@
+{
+  "status": "bad-works",
+  "summary": "The bad config works in the test cluster.",
+  "differences": 4,
+  "testable": 2,
+  "experiments": 2,
+  "seconds": 21,
+  "untestable": [
+    {
+      "object": "Deployment/web",
+      "path": "spec.replicas",
+      "op": "replace",
+      "good": 1,
+      "bad": 5
+    },
+    {
+      "object": "HorizontalPodAutoscaler/web",
+      "op": "add"
+    }
+  ],
+  "notes": [
+    "replicas set to 1: Deployment/web (was 5)"
+  ],
+  "hints": [
+    "If the app runs but does the wrong thing, say how to tell with --check 'curl ...'.",
+    "If it breaks only after a while, watch it for longer with --watch 5m.",
+    "If it needs the network outside of the cluster, allow that with --allow-egress."
+  ]
+}

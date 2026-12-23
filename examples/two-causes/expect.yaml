@@ -1,0 +1,7 @@
+# The missing key hides that the probe is wrong as well.
+causes:
+- - containers[api].env[GREETING].valueFrom.configMapKeyRef.key
+- - containers[api].readinessProbe.httpGet.port
+fixes:
+- Use the key greeting of ConfigMap/api, there is no greetings
+- Let the readinessProbe of api ask port 8080, which the container opens

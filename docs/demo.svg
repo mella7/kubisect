@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="744" height="1056" viewBox="0 0 744 1056" role="img" aria-label="kubisect fix staging.yaml prod.yaml">
+<style>text { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; fill: #e6edf3; }</style>
+<rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+<circle cx="24" cy="22" r="6" fill="#ff5f57"/><circle cx="44" cy="22" r="6" fill="#febc2e"/><circle cx="64" cy="22" r="6" fill="#28c840"/>
+<text x="20" y="60" xml:space="preserve"><tspan fill="#7ee787">$</tspan> kubisect fix staging.yaml prod.yaml</text>
+<text x="20" y="85" xml:space="preserve">creating a throwaway kind cluster</text>
+<text x="20" y="104" xml:space="preserve">39 differences, looking for the ones that matter</text>
+<text x="20" y="123" xml:space="preserve">  1  the good config                                                         23.0s  <tspan fill="#7ee787">works</tspan></text>
+<text x="20" y="142" xml:space="preserve">  2  the bad config                                                           4.8s  <tspan fill="#ff7b72">breaks</tspan></text>
+<text x="20" y="161" xml:space="preserve">     Deployment/api keeps crashing (exit code 1)</text>
+<text x="20" y="180" xml:space="preserve">  3  the good config with 1 change: containers[api].securityContext           5.2s  <tspan fill="#ff7b72">breaks</tspan></text>
+<text x="20" y="199" xml:space="preserve">  4  the good config with 1 change: securityContext.readOnlyRootFilesystem    3.1s  <tspan fill="#ff7b72">breaks</tspan></text>
+<text x="20" y="218" xml:space="preserve">  5  the bad config without what was found                                    9.2s  <tspan fill="#7ee787">works</tspan></text>
+<text x="20" y="237" xml:space="preserve">  6  fix: Keep the filesystem read-only, but make /tmp writable               6.2s  <tspan fill="#7ee787">works</tspan></text>
+<text x="20" y="275" xml:space="preserve"><tspan font-weight="700">CAUSE</tspan>   1 of 39 differences breaks the app.</text>
+<text x="20" y="313" xml:space="preserve">  <tspan font-weight="700">Deployment/api containers[api].securityContext.readOnlyRootFilesystem</tspan></text>
+<text x="20" y="332" xml:space="preserve">    good: <tspan fill="#7ee787">(not set)</tspan></text>
+<text x="20" y="351" xml:space="preserve">    bad:  <tspan fill="#ff7b72">true</tspan></text>
+<text x="20" y="389" xml:space="preserve">  <tspan fill="#ff7b72">Deployment/api keeps crashing (exit code 1)</tspan></text>
+<text x="20" y="408" xml:space="preserve">  <tspan fill="#8b949e">|</tspan> OSError: [Errno 30] Read-only file system: &#x27;/tmp/prices.json&#x27;</text>
+<text x="20" y="446" xml:space="preserve"><tspan font-weight="700">PROOF</tspan>   both ways, in a real cluster</text>
+<text x="20" y="484" xml:space="preserve">  <tspan fill="#ff7b72">breaks</tspan>  the good config with only this change</text>
+<text x="20" y="503" xml:space="preserve">  <tspan fill="#7ee787">works</tspan>   the bad config without this change</text>
+<text x="20" y="541" xml:space="preserve"><tspan font-weight="700">TESTED</tspan>   2 fixes, best first</text>
+<text x="20" y="579" xml:space="preserve">  <tspan fill="#7ee787">works</tspan>    Keep the filesystem read-only, but make /tmp writable  <tspan fill="#8b949e">(4 lines)</tspan></text>
+<text x="20" y="598" xml:space="preserve">  <tspan fill="#7ee787">works</tspan>    Remove containers[api].securityContext.readOnlyRootFilesystem  <tspan fill="#8b949e">(1 line)</tspan></text>
+<text x="20" y="617" xml:space="preserve">           <tspan fill="#e3b341">less secure:</tspan> Deployment/api: container api can write to its whole filesystem</text>
+<text x="20" y="655" xml:space="preserve"><tspan font-weight="700">BEST FIX</tspan></text>
+<text x="20" y="693" xml:space="preserve">  <tspan font-weight="700">--- Deployment/api</tspan></text>
+<text x="20" y="712" xml:space="preserve">  <tspan font-weight="700">+++ Deployment/api</tspan></text>
+<text x="20" y="731" xml:space="preserve">  <tspan fill="#8b949e">@@ -65,6 +65,8 @@</tspan></text>
+<text x="20" y="750" xml:space="preserve">           volumeMounts:</text>
+<text x="20" y="769" xml:space="preserve">           - mountPath: /app</text>
+<text x="20" y="788" xml:space="preserve">             name: code</text>
+<text x="20" y="807" xml:space="preserve">  <tspan fill="#7ee787">+        - mountPath: /tmp</tspan></text>
+<text x="20" y="826" xml:space="preserve">  <tspan fill="#7ee787">+          name: writable-tmp</tspan></text>
+<text x="20" y="845" xml:space="preserve">         priorityClassName: customer-facing</text>
+<text x="20" y="864" xml:space="preserve">         serviceAccountName: api</text>
+<text x="20" y="883" xml:space="preserve">         terminationGracePeriodSeconds: 30</text>
+<text x="20" y="902" xml:space="preserve">  <tspan fill="#8b949e">@@ -79,3 +81,5 @@</tspan></text>
+<text x="20" y="921" xml:space="preserve">         - configMap:</text>
+<text x="20" y="940" xml:space="preserve">             name: api-code</text>
+<text x="20" y="959" xml:space="preserve">           name: code</text>
+<text x="20" y="978" xml:space="preserve">  <tspan fill="#7ee787">+      - emptyDir: {}</tspan></text>
+<text x="20" y="997" xml:space="preserve">  <tspan fill="#7ee787">+        name: writable-tmp</tspan></text>
+<text x="20" y="1035" xml:space="preserve"><tspan fill="#8b949e">6 experiments in 52s. Suspects: 27 &gt; 1.</tspan></text>
+</svg>

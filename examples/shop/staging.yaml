@@ -1,0 +1,288 @@
+# The staging config of a small shop, as "helm template" would print it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop-staging
+  labels:
+    team: shop
+    environment: staging
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  namespace: shop-staging
+  annotations:
+    example.com/role: shop-staging
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: api
+  namespace: shop-staging
+type: Opaque
+stringData:
+  session-key: staging-session-key
+  payment-token: sk_test_0000
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api
+  namespace: shop-staging
+data:
+  LOG_LEVEL: debug
+  LOG_FORMAT: text
+  CACHE_TTL_SECONDS: "30"
+  CURRENCY: EUR
+  FEATURE_WISHLIST: "true"
+  FEATURE_EXPRESS: "true"
+  PAYMENT_URL: https://sandbox.payments.example.com/v2
+  MAX_BASKET_ITEMS: "100"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-code
+  namespace: shop-staging
+data:
+  app.py: |
+    import json, os, socket, time
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    print("starting, log level", os.environ["LOG_LEVEL"], flush=True)
+
+    # Prices come from redis and are kept in a file, so that a restart is cheap.
+    for attempt in range(20):
+        try:
+            redis = socket.create_connection((os.environ["REDIS_HOST"], 6379), timeout=2)
+            break
+        except OSError as error:
+            print("waiting for redis:", error, flush=True)
+            time.sleep(1)
+    else:
+        raise SystemExit("cannot reach redis")
+    redis.sendall(b"PING\r\n")
+    print("redis says", redis.recv(16), flush=True)
+    cache = open("/tmp/prices.json", "w+")
+    json.dump({"bread": 3.2, "milk": 1.4}, cache)
+
+    class Shop(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *args):
+            pass
+
+    print("listening on 8080", flush=True)
+    HTTPServer(("", 8080), Shop).serve_forever()
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web
+  namespace: shop-staging
+data:
+  default.conf: |
+    server {
+      listen 80;
+      server_name staging.shop.example.com;
+      keepalive_timeout 75;
+      gzip off;
+      location /api/ {
+        proxy_pass http://api.shop-staging.svc.cluster.local:8080/;
+        proxy_read_timeout 60s;
+      }
+      location / {
+        root /usr/share/nginx/html;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: shop-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+        environment: staging
+    spec:
+      containers:
+      - name: redis
+        image: redis:7.4-alpine
+        args: [redis-server, --save, "", --maxmemory, 32mb]
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          tcpSocket:
+            port: 6379
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: shop-staging
+spec:
+  selector:
+    app: redis
+  ports:
+  - port: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: shop-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+        environment: staging
+      annotations:
+        prometheus.io/scrape: "false"
+    spec:
+      serviceAccountName: api
+      terminationGracePeriodSeconds: 10
+      containers:
+      - name: api
+        image: python:3.13-alpine
+        command: [python, /app/app.py]
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: REDIS_HOST
+          value: redis.shop-staging.svc.cluster.local
+        - name: ENVIRONMENT
+          value: staging
+        envFrom:
+        - configMapRef:
+            name: api
+        - secretRef:
+            name: api
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 2
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 128Mi
+        volumeMounts:
+        - name: code
+          mountPath: /app
+      volumes:
+      - name: code
+        configMap:
+          name: api-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: shop-staging
+spec:
+  selector:
+    app: api
+  ports:
+  - port: 8080
+    targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+        environment: staging
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.29-alpine
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/conf.d
+      volumes:
+      - name: config
+        configMap:
+          name: web
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: shop-staging
+spec:
+  selector:
+    app: web
+  ports:
+  - port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: shop-staging
+spec:
+  rules:
+  - host: staging.shop.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web
+            port:
+              number: 80

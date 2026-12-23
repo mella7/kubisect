@@ -1,0 +1,28 @@
+CAUSE   1 of 4 differences breaks the app. Stopped before all fixes were tested.
+
+  Deployment/web containers[web].securityContext.readOnlyRootFilesystem
+    good: (not set)
+    bad:  true
+
+  Deployment/web keeps crashing (exit code 1)
+  | OSError: [Errno 30] Read-only file system: '/tmp/cache'
+
+PROOF   both ways, in a real cluster
+
+  breaks  the good config with only this change
+  works   the bad config without this change
+
+TESTED   1 fix
+
+  fails    Run web as user 10001
+           Deployment/web keeps crashing (exit code 1)
+           | PermissionError: /tmp/cache
+
+11 experiments in 1m32s. Suspects: 2 > 1.
+
+2 changes not tested, because they make no difference in a one-node cluster:
+  Deployment/web spec.replicas
+  HorizontalPodAutoscaler/web (only in the bad config)
+
+How the test cluster differs from a real one:
+  replicas set to 1: Deployment/web (was 5)

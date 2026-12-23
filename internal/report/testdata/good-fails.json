@@ -1,0 +1,18 @@
+{
+  "status": "good-fails",
+  "summary": "The good config does not work in the test cluster: Deployment/web cannot pull its image.",
+  "differences": 4,
+  "testable": 4,
+  "experiments": 1,
+  "seconds": 26,
+  "symptom": {
+    "title": "Deployment/web cannot pull its image",
+    "class": "image",
+    "workload": "Deployment/web",
+    "container": "web",
+    "message": "pull access denied for shop, repository does not exist or may require 'docker login'"
+  },
+  "hints": [
+    "Run \"docker pull\" for the image first. Images that your Docker has are copied into the test cluster."
+  ]
+}

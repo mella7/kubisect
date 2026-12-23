@@ -1,0 +1,8 @@
+# Somebody tightened the Role a little too much. The app needs two of the three verbs, and
+# breaks without either of them.
+causes:
+- - Role/pod-reader rules[0].verbs[1]
+- - Role/pod-reader rules[0].verbs[2]
+fixes:
+- Allow ServiceAccount watcher to list pods
+- Allow ServiceAccount watcher to watch pods

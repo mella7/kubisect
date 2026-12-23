@@ -1,0 +1,16 @@
+RESULT   The bad config works in the test cluster.
+
+WHAT TO TRY
+
+  If the app runs but does the wrong thing, say how to tell with --check 'curl ...'.
+  If it breaks only after a while, watch it for longer with --watch 5m.
+  If it needs the network outside of the cluster, allow that with --allow-egress.
+
+2 experiments in 21s.
+
+2 changes not tested, because they make no difference in a one-node cluster:
+  Deployment/web spec.replicas
+  HorizontalPodAutoscaler/web (only in the bad config)
+
+How the test cluster differs from a real one:
+  replicas set to 1: Deployment/web (was 5)

@@ -1,0 +1,35 @@
+{
+  "status": "stopped",
+  "summary": "Stopped early, the cause is among 2 of 40 differences.",
+  "differences": 40,
+  "testable": 40,
+  "experiments": 6,
+  "seconds": 60,
+  "symptom": {
+    "title": "Deployment/web keeps crashing (exit code 1)",
+    "class": "crash",
+    "workload": "Deployment/web",
+    "container": "web",
+    "exitCode": 1,
+    "log": [
+      "starting with hidden-xxxxxx",
+      "Traceback (most recent call last):",
+      "OSError: [Errno 30] Read-only file system: '/tmp/cache'"
+    ]
+  },
+  "suspects": [
+    {
+      "object": "Deployment/web",
+      "path": "containers[web].env[API_TOKEN].value",
+      "op": "replace",
+      "good": "hidden-xxxxxx",
+      "bad": "hidden-xxxxxx"
+    },
+    {
+      "object": "Deployment/web",
+      "path": "containers[web].securityContext.readOnlyRootFilesystem",
+      "op": "add",
+      "bad": true
+    }
+  ]
+}

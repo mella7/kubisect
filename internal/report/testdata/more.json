@@ -1,0 +1,71 @@
+{
+  "status": "stopped",
+  "summary": "Stopped with 1 cause found, and there is more.",
+  "differences": 4,
+  "testable": 2,
+  "experiments": 11,
+  "seconds": 92,
+  "symptom": {
+    "title": "Deployment/web keeps crashing (exit code 1)",
+    "class": "crash",
+    "workload": "Deployment/web",
+    "container": "web",
+    "exitCode": 1,
+    "log": [
+      "starting with hidden-xxxxxx",
+      "Traceback (most recent call last):",
+      "OSError: [Errno 30] Read-only file system: '/tmp/cache'"
+    ]
+  },
+  "causes": [
+    {
+      "changes": [
+        {
+          "object": "Deployment/web",
+          "path": "containers[web].securityContext.readOnlyRootFilesystem",
+          "op": "add",
+          "bad": true
+        }
+      ],
+      "symptom": {
+        "title": "Deployment/web keeps crashing (exit code 1)",
+        "class": "crash",
+        "workload": "Deployment/web",
+        "container": "web",
+        "exitCode": 1,
+        "log": [
+          "starting with hidden-xxxxxx",
+          "Traceback (most recent call last):",
+          "OSError: [Errno 30] Read-only file system: '/tmp/cache'"
+        ]
+      },
+      "narrowed": [
+        2,
+        1
+      ]
+    }
+  ],
+  "stillWrong": {
+    "title": "Deployment/web never becomes ready",
+    "class": "readiness",
+    "workload": "Deployment/web",
+    "container": "web",
+    "message": "Readiness probe failed: 500 for hidden-xxxxxx"
+  },
+  "untestable": [
+    {
+      "object": "Deployment/web",
+      "path": "spec.replicas",
+      "op": "replace",
+      "good": 1,
+      "bad": 5
+    },
+    {
+      "object": "HorizontalPodAutoscaler/web",
+      "op": "add"
+    }
+  ],
+  "notes": [
+    "replicas set to 1: Deployment/web (was 5)"
+  ]
+}

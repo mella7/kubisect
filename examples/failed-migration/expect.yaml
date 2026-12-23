@@ -1,0 +1,6 @@
+# A new migration came with a dash in its name, and is run with an underscore. Going back to
+# the old name would work as well, and quietly skip the new migration.
+causes:
+- - Job/migrate containers[migrate].env[MIGRATION].value
+fixes:
+- Use the file 002-orders.sql of ConfigMap/migrations, there is no 002_orders.sql

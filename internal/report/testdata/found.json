@@ -1,0 +1,102 @@
+{
+  "status": "found",
+  "summary": "1 of 4 differences breaks the app.",
+  "differences": 4,
+  "testable": 2,
+  "experiments": 11,
+  "seconds": 92,
+  "symptom": {
+    "title": "Deployment/web keeps crashing (exit code 1)",
+    "class": "crash",
+    "workload": "Deployment/web",
+    "container": "web",
+    "exitCode": 1,
+    "log": [
+      "starting with hidden-xxxxxx",
+      "Traceback (most recent call last):",
+      "OSError: [Errno 30] Read-only file system: '/tmp/cache'"
+    ]
+  },
+  "causes": [
+    {
+      "changes": [
+        {
+          "object": "Deployment/web",
+          "path": "containers[web].securityContext.readOnlyRootFilesystem",
+          "op": "add",
+          "bad": true
+        }
+      ],
+      "symptom": {
+        "title": "Deployment/web keeps crashing (exit code 1)",
+        "class": "crash",
+        "workload": "Deployment/web",
+        "container": "web",
+        "exitCode": 1,
+        "log": [
+          "starting with hidden-xxxxxx",
+          "Traceback (most recent call last):",
+          "OSError: [Errno 30] Read-only file system: '/tmp/cache'"
+        ]
+      },
+      "narrowed": [
+        2,
+        1
+      ],
+      "fixes": [
+        {
+          "title": "Keep the filesystem read-only, but make /tmp writable",
+          "works": true,
+          "lines": 6
+        },
+        {
+          "title": "Remove containers[web].securityContext.readOnlyRootFilesystem",
+          "works": true,
+          "undo": true,
+          "lessSecure": [
+            "Deployment/web: container web can write to its whole filesystem"
+          ],
+          "lines": 2
+        },
+        {
+          "title": "Run web as user 10001",
+          "works": false,
+          "failure": {
+            "title": "Deployment/web keeps crashing (exit code 1)",
+            "class": "crash",
+            "workload": "Deployment/web",
+            "container": "web",
+            "exitCode": 1,
+            "log": [
+              "PermissionError: /tmp/cache"
+            ]
+          },
+          "lines": 1
+        },
+        {
+          "title": "Run web privileged",
+          "works": false,
+          "refused": "Deployment/web: container web is privileged",
+          "lines": 1
+        }
+      ]
+    }
+  ],
+  "untestable": [
+    {
+      "object": "Deployment/web",
+      "path": "spec.replicas",
+      "op": "replace",
+      "good": 1,
+      "bad": 5
+    },
+    {
+      "object": "HorizontalPodAutoscaler/web",
+      "op": "add"
+    }
+  ],
+  "notes": [
+    "replicas set to 1: Deployment/web (was 5)"
+  ],
+  "patch": "--- Deployment/web\n+++ Deployment/web\n@@ -14,3 +14,9 @@\n         name: web\n         securityContext:\n           readOnlyRootFilesystem: true\n+        volumeMounts:\n+        - mountPath: /tmp\n+          name: tmp\n+      volumes:\n+      - emptyDir: {}\n+        name: tmp\n"
+}

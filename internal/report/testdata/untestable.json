@@ -1,0 +1,21 @@
+{
+  "status": "untestable",
+  "summary": "The 2 differences cannot be tested in a one-node cluster.",
+  "differences": 2,
+  "testable": 0,
+  "experiments": 0,
+  "seconds": 0,
+  "untestable": [
+    {
+      "object": "Deployment/web",
+      "path": "spec.replicas",
+      "op": "replace",
+      "good": 1,
+      "bad": 5
+    },
+    {
+      "object": "HorizontalPodAutoscaler/web",
+      "op": "add"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# The namespace got strict, and the app was not ready for it.
+causes:
+- - Namespace/batch metadata.labels[pod-security.kubernetes.io/enforce]
+fixes:
+- Give the pods of Deployment/worker the security settings that the namespace requires, and run them as user 10001

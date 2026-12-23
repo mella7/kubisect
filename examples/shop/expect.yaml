@@ -1,0 +1,8 @@
+# Dozens of differences between staging and prod, and one that matters: the api keeps a file
+# in /tmp, and in prod somebody made its filesystem read-only.
+good: staging.yaml
+bad: prod.yaml
+causes:
+- - Deployment/api containers[api].securityContext.readOnlyRootFilesystem
+fixes:
+- Keep the filesystem read-only, but make /tmp writable

@@ -1,0 +1,6 @@
+# A bigger cache is fine, and so is a lower limit. Both together are not.
+causes:
+- - containers[search].env[CACHE_MB].value
+  - containers[search].resources.limits.memory
+fixes:
+- Raise the memory limit of search from 128Mi to 256Mi

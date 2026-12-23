@@ -1,0 +1,5 @@
+# Four lines of nginx.conf changed. One of them names a host that does not exist.
+causes:
+- - ConfigMap/proxy data[nginx.conf]:11
+fixes:
+- Put ConfigMap/proxy data[nginx.conf]:11 back

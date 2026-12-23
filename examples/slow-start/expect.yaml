@@ -1,0 +1,5 @@
+# The app needs 12 seconds to start and is killed after 7.
+causes:
+- - containers[legacy].livenessProbe.initialDelaySeconds
+fixes:
+- Set containers[legacy].livenessProbe.initialDelaySeconds back to 20

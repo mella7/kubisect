@@ -1,0 +1,20 @@
+RESULT   Stopped early with 1 cause found, the next one is among 1 of 4 differences.
+
+  Deployment/web containers[web].env[API_TOKEN].value (hidden-xxxxxx > hidden-xxxxxx)
+
+CAUSE
+
+  Deployment/web containers[web].securityContext.readOnlyRootFilesystem
+    good: (not set)
+    bad:  true
+
+  Deployment/web keeps crashing (exit code 1)
+  | OSError: [Errno 30] Read-only file system: '/tmp/cache'
+
+11 experiments in 1m32s. Suspects: 2 > 1.
+
+1 change not tested, because it makes no difference in a one-node cluster:
+  Deployment/web spec.replicas
+
+How the test cluster differs from a real one:
+  replicas set to 1: Deployment/web (was 5)

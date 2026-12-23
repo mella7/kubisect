@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search
+spec:
+  selector:
+    matchLabels:
+      app: search
+  template:
+    metadata:
+      labels:
+        app: search
+    spec:
+      containers:
+      - name: search
+        image: python:3.13-alpine
+        command:
+        - python
+        - -uc
+        - |
+          import os, time
+          size = int(os.environ["CACHE_MB"])
+          print("filling a cache of", size, "MB", flush=True)
+          cache = b"x" * (size << 20)
+          print("ready", flush=True)
+          time.sleep(1e6)
+        env:
+        - name: CACHE_MB
+          value: "150"
+        - name: LOG_LEVEL
+          value: info
+        resources:
+          limits:
+            memory: 128Mi

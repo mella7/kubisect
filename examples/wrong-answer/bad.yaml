@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: price
+data:
+  TAX_RATE: "19%"
+  LOG_LEVEL: info
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: price
+spec:
+  selector:
+    app: price
+  ports:
+  - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: price
+spec:
+  selector:
+    matchLabels:
+      app: price
+  template:
+    metadata:
+      labels:
+        app: price
+    spec:
+      containers:
+      - name: price
+        image: python:3.13-alpine
+        command:
+        - python
+        - -uc
+        - |
+          import os
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+
+          class Price(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  total = 100 * (1 + float(os.environ["TAX_RATE"]))
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(b"%.2f" % total)
+
+          HTTPServer(("", 8080), Price).serve_forever()
+        envFrom:
+        - configMapRef:
+            name: price
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          tcpSocket:
+            port: 8080
+          periodSeconds: 2
+        resources:
+          limits:
+            memory: 128Mi
