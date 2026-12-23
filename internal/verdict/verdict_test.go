@@ -374,6 +374,27 @@ events:
 	}
 }
 
+// A cluster may still report something about the last experiment when the next one has begun,
+// and the pods of a StatefulSet have the same names in both.
+func TestEventsOfAnEarlierPodDoNotCount(t *testing.T) {
+	earlier := func(events string) string { return strings.ReplaceAll(events, "uid: p1", "uid: p0") }
+	starting := webPod(`
+phase: Pending
+containerStatuses: [{name: web, ready: false, restartCount: 0, state: {waiting: {reason: ContainerCreating}}}]`)
+	r := Read(state(t, webOwner, starting, earlier(`
+events:
+- {type: Warning, reason: FailedMount, message: 'configmap "app" not found', involvedObject: {kind: Pod, name: web-1-x, uid: p1}}`)), web, Normal{}, false)
+	if len(r.Failures) > 0 {
+		t.Errorf("failures = %+v", r.Failures)
+	}
+	crashed := webPod(`
+phase: Running
+containerStatuses: [{name: web, ready: false, restartCount: 1, state: {running: {}}, lastState: {terminated: {exitCode: 137, reason: Error}}}]`)
+	if f := one(t, Read(state(t, webOwner, earlier(killedByLiveness), crashed), web, Normal{}, false)); f.Class != Crash {
+		t.Errorf("failure = %+v", f)
+	}
+}
+
 func TestOtherWorkloads(t *testing.T) {
 	expected := []manifest.Key{
 		{Group: "apps", Kind: "StatefulSet", Namespace: "shop", Name: "db"},

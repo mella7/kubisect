@@ -269,9 +269,10 @@ spec:
 		pods, _ := box.client.CoreV1().Pods("shop").List(ctx, metav1.ListOptions{})
 		claims, _ := box.client.CoreV1().PersistentVolumeClaims("shop").List(ctx, metav1.ListOptions{})
 		sets, _ := box.client.AppsV1().ReplicaSets("shop").List(ctx, metav1.ListOptions{})
-		events, _ := box.client.CoreV1().Events("shop").List(ctx, metav1.ListOptions{})
-		if n := len(pods.Items) + len(claims.Items) + len(sets.Items) + len(events.Items); n > 0 {
-			t.Errorf("round %d: %d pods, %d claims, %d replica sets, %d events left", round, len(pods.Items), len(claims.Items), len(sets.Items), len(events.Items))
+		// Events may still come in for a moment. They belong to pods that are gone, so nobody
+		// looks at them.
+		if n := len(pods.Items) + len(claims.Items) + len(sets.Items); n > 0 {
+			t.Errorf("round %d: %d pods, %d claims, %d replica sets left", round, len(pods.Items), len(claims.Items), len(sets.Items))
 		}
 		if _, err := box.client.RbacV1().ClusterRoles().Get(ctx, "shop-reader", metav1.GetOptions{}); !apierrors.IsNotFound(err) {
 			t.Errorf("round %d: the cluster role is still there: %v", round, err)
